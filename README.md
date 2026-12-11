@@ -1,4 +1,24 @@
-# How far can one 16 GB GPU go on 20 Newsgroups?
+<h1 align="center">How far can one 16 GB GPU go on 20 Newsgroups?</h1>
+
+<p align="center">LoRA and QLoRA on Qwen3-Embedding (4B and 8B), distillation into RoBERTa, and an inference benchmark, all on one consumer GPU.</p>
+
+<p align="center">
+  <img alt="PyTorch 2.14" src="https://img.shields.io/badge/PyTorch-2.14-EE4C2C?style=flat-square&logo=pytorch&logoColor=white">
+  <img alt="Transformers 4.53" src="https://img.shields.io/badge/Transformers-4.53-1f6feb?style=flat-square&logo=huggingface&logoColor=white">
+  <img alt="PEFT: LoRA and QLoRA" src="https://img.shields.io/badge/PEFT-LoRA_%C2%B7_QLoRA-8250df?style=flat-square">
+  <img alt="GPU: RTX 5070 Ti, 16 GB" src="https://img.shields.io/badge/GPU-RTX_5070_Ti_%C2%B7_16_GB-76B900?style=flat-square&logo=nvidia&logoColor=white">
+  <img alt="Test accuracy: 64.8% to 80.2%" src="https://img.shields.io/badge/test_accuracy-64.8%25_%E2%86%92_80.2%25-2ea44f?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#the-task">The task</a> ·
+  <a href="#the-journey">The journey</a> ·
+  <a href="#what-each-option-costs">Costs</a> ·
+  <a href="#compared-with-published-results">Published results</a> ·
+  <a href="#how-i-kept-the-numbers-honest">Method</a> ·
+  <a href="#caveats">Caveats</a> ·
+  <a href="#files">Files</a>
+</p>
 
 An extension of Assignment 2 in UBC's CPSC 423 (Natural Language Processing); the assignment's own code isn't included. The assignment classifies baseball vs. hockey posts, where even bag-of-words reaches about 90%. So I moved to all 20 classes with the metadata removed, and pushed accuracy as far as I could under one rule: everything had to run on one consumer GPU (RTX 5070 Ti, 16 GB).
 
