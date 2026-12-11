@@ -1,0 +1,16 @@
+Qwen/Qwen3-Embedding-8B, adapter qwen8b_qlora_lr1e-4_seed423: 252 LoRA layers
+
+matrix      |dW| / |W|  4-bit error  codes that  |survived|    cosine of  bf16 error   cosine,
+                              / |W|        stay      / |dW| survived, dW      / |dW|      bf16
+q_proj          0.0122       0.0934     99.960%        0.53        0.059       0.139     0.990
+k_proj          0.0116       0.0942     99.969%        0.53        0.047       0.146     0.989
+v_proj          0.0076       0.0941    100.000%        0.57        0.024       0.219     0.976
+o_proj          0.0087       0.0924    100.000%        0.56        0.023       0.194     0.981
+gate_proj       0.0129       0.0932     99.331%        0.53        0.062       0.131     0.991
+up_proj         0.0101       0.0929     98.823%        0.57        0.065       0.171     0.985
+down_proj       0.0061       0.0943    100.000%        0.56        0.021       0.270     0.963
+all             0.0099       0.0935     99.726%        0.55        0.043       0.181     0.982
+
+LoRA's update is 1.0% of the weights' size; quantizing the weights to 4 bits moved them by 9.4%. Quantizing W + dW again leaves 99.73% of the weights exactly where they were.
+
+4-bit weights, LoRA left out                                   acc 74.19 |  22.2 posts/s | weights 4.86 GB | 1352 predictions differ from the trained model's

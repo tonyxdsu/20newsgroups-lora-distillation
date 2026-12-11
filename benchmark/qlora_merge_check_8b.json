@@ -1,0 +1,90 @@
+{
+ "model": "Qwen/Qwen3-Embedding-8B",
+ "adapter": "qwen8b_qlora_lr1e-4_seed423",
+ "layers": {
+  "count": 252,
+  "mean": {
+   "update_vs_weight": 0.009883599752183295,
+   "quantization_error_vs_weight": 0.09350386563511122,
+   "codes_unchanged": 0.9972591433260176,
+   "survived_vs_update": 0.5499678783946567,
+   "cosine_survived_update": 0.042816305695663366,
+   "bf16_error_vs_update": 0.1813333064968151,
+   "cosine_bf16_update": 0.9822460110225375
+  },
+  "by_matrix": {
+   "down_proj": {
+    "update_vs_weight": 0.006091637608026051,
+    "quantization_error_vs_weight": 0.09428810762862365,
+    "codes_unchanged": 0.9999992996454239,
+    "survived_vs_update": 0.5592402343948683,
+    "cosine_survived_update": 0.020595313618994422,
+    "bf16_error_vs_update": 0.26952172857191825,
+    "cosine_bf16_update": 0.9630450937483046
+   },
+   "gate_proj": {
+    "update_vs_weight": 0.012855071005307965,
+    "quantization_error_vs_weight": 0.09324157858888309,
+    "codes_unchanged": 0.9933054016696082,
+    "survived_vs_update": 0.5337074879142973,
+    "cosine_survived_update": 0.06168492345346345,
+    "bf16_error_vs_update": 0.1312646832731035,
+    "cosine_bf16_update": 0.9912106659677293
+   },
+   "k_proj": {
+    "update_vs_weight": 0.01160454902694457,
+    "quantization_error_vs_weight": 0.09415422586931123,
+    "codes_unchanged": 0.9996872676743401,
+    "survived_vs_update": 0.5293553256326251,
+    "cosine_survived_update": 0.047085995165010296,
+    "bf16_error_vs_update": 0.14604615751239988,
+    "cosine_bf16_update": 0.9891809771458308
+   },
+   "o_proj": {
+    "update_vs_weight": 0.008651955376586152,
+    "quantization_error_vs_weight": 0.0923848156299856,
+    "codes_unchanged": 0.999995059437222,
+    "survived_vs_update": 0.5567484779490365,
+    "cosine_survived_update": 0.02331957086506817,
+    "bf16_error_vs_update": 0.19422061617175737,
+    "cosine_bf16_update": 0.9811816612879435
+   },
+   "q_proj": {
+    "update_vs_weight": 0.012230327223531075,
+    "quantization_error_vs_weight": 0.0934429524673356,
+    "codes_unchanged": 0.9996011025375791,
+    "survived_vs_update": 0.532794814142916,
+    "cosine_survived_update": 0.05869465186778042,
+    "bf16_error_vs_update": 0.13905608219405016,
+    "cosine_bf16_update": 0.9901463604635663
+   },
+   "up_proj": {
+    "update_vs_weight": 0.010135876622775363,
+    "quantization_error_vs_weight": 0.0929137859493494,
+    "codes_unchanged": 0.9882307201623917,
+    "survived_vs_update": 0.5691589150163863,
+    "cosine_survived_update": 0.06465302878576848,
+    "bf16_error_vs_update": 0.1707008191280895,
+    "cosine_bf16_update": 0.9849131123887168
+   },
+   "v_proj": {
+    "update_vs_weight": 0.007615781402111881,
+    "quantization_error_vs_weight": 0.09410159331228998,
+    "codes_unchanged": 0.9999951521555582,
+    "survived_vs_update": 0.5687698937124677,
+    "cosine_survived_update": 0.023680656113558345,
+    "bf16_error_vs_update": 0.21852305862638685,
+    "cosine_bf16_update": 0.976044206155671
+   }
+  }
+ },
+ "forms": [
+  {
+   "form": "4-bit weights, LoRA left out",
+   "test_acc": 74.19,
+   "posts_per_second": 22.2,
+   "weights_gb": 4.86,
+   "predictions_changed": 1352
+  }
+ ]
+}

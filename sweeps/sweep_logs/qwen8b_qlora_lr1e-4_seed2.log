@@ -1,0 +1,104 @@
+qwen8b_qlora_lr1e-4 seed 2
+Removed 218 empty documents from the train set. Before: 11314. After: 11096.
+Removed 162 empty documents from the test set. Before: 7532. After: 7370.
+Training part: 9,987 posts, dev: 1,109 posts, threads in both: 0
+Training posts: mean 203 tokens, median 152, 10.5% cut at 512. 2,025,383 tokens per epoch.
+['In', 'struct', ':', 'ĠClass', 'ify', 'Ġthe', 'Ġgiven', 'ĠUs', 'enet', 'Ġnew', 'sg', 'roup', 'Ġpost', 'Ġby', 'Ġthe', 'Ġnew', 'sg', 'roup', 'Ġit', 'Ġwas', 'Ġposted', 'Ġto', 'Ċ', 'Query', ':I', 'Ġwas', 'Ġwondering', 'Ġif'] ... ['-mail', '.', '<|endoftext|>']
+625 batches per epoch, 1288 pieces
+post lengths [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512] -> pieces of [4, 4, 4, 4] posts
+post lengths [261, 262, 262, 263, 264, 265, 266, 267, 268, 268, 268, 268, 270, 271, 272, 272] -> pieces of [7, 7, 2] posts
+post lengths [26, 26, 26, 26, 26, 26, 26, 27, 27, 29, 29, 30, 31, 31, 31, 32] -> pieces of [16] posts
+the shortest batch, padded: input_ids (16, 32)  attention_mask (16, 32)
+row 0, positions 24 to 28: [':Ċ', '<|endoftext|>', '<|endoftext|>', '<|endoftext|>', '<|endoftext|>']  mask: [1, 1, 0, 0, 0]
+/home/tonyxdsu/venvs/cs423/lib/python3.12/site-packages/peft/import_utils.py:52: FutureWarning: Support for Transformers < 5.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have Transformers 4.53.2. Please upgrade to Transformers >= 5.6.
+  warnings.warn(
+Loaded in 4 bits. GPU memory in use: 4.8 GB
+7,611M parameters: 6,946M frozen in 4 bits, 622M frozen in bfloat16, 43.7M trainable (0.57%) in 506 tensors
+GPU memory in use: 5.0 GB
+1. NF4's levels: -1.00 -0.70 -0.53 -0.39 -0.28 -0.18 -0.09 0.00 0.08 0.16 0.25 0.34 0.44 0.56 0.72 1.00
+   gap between neighbours: 0.08 next to 0, 0.30 at the ends
+
+2. A block of 64 weights. The first 4: [-0.0225, -0.023, -0.005, -0.0087]
+   -> levels number [4, 4, 6, 6] -> dequantized [-0.0194, -0.0194, -0.0062, -0.0062]
+   distinct values in the dequantized block: 15 (at most 16)
+   error: the dequantized block differs from the original by 9.6% of its length
+   bitsandbytes stores the block as (32, 1) torch.uint8, and dequantizes it to the same values: True
+   error over 4,096 blocks: NF4's levels 9.2%, 16 evenly spaced levels 10.1%
+
+3. Layer 1's q_proj is a bitsandbytes Linear4bit inside peft's wrapper. W is 4096 x 4096 = 16,777,216 weights,
+   stored as (8388608, 1) torch.uint8: two weights per byte
+   A: shape (16, 4096)   torch.float32   trainable: True
+   B: shape (4096, 16)   torch.float32   trainable: True
+   dequantized: (4096, 4096) torch.bfloat16. Its first block of 64 holds 16 distinct values
+   the layer computes x Wᵀ with the dequantized W: the two differ by 0.41% (bfloat16 rounding)
+   LoRA's part of the output, (alpha/r) B A x, is all zeros before training: True
+
+4. peft's layer and our LoRALinear give the same output: True
+   merged into one plain nn.Linear, still the same output: True
+learning rate 1e-04, 625 steps per epoch, 1875 in total, 187 of them warmup
+input_ids       (4, 461) torch.int64
+attention_mask  (4, 461) torch.int64
+hidden          (4, 461, 4096) torch.bfloat16
+last            [147, 141, 460, 50]  (each post's number of real tokens - 1)
+tokens there    ['<|endoftext|>', '<|endoftext|>', '<|endoftext|>', '<|endoftext|>']
+vec             (4, 4096) torch.bfloat16
+logits          (4, 20) torch.bfloat16
+loss            () 3.02
+
+W (4-bit) in layer 1's q_proj: .grad is None
+A: nonzero gradient in 0 of 252 LoRA layers
+B: nonzero gradient in 252 of 252 LoRA layers
+head weight: .grad (20, 4096)  nonzero: True
+  epoch 1, step 50/625: loss 1.907, learning rate 2.7e-05  (2.4 min)
+  epoch 1, step 100/625: loss 0.598, learning rate 5.3e-05  (4.4 min)
+  epoch 1, step 150/625: loss 0.354, learning rate 8.0e-05  (6.7 min)
+  epoch 1, step 200/625: loss 0.865, learning rate 9.9e-05  (9.0 min)
+  epoch 1, step 250/625: loss 0.356, learning rate 9.6e-05  (11.2 min)
+  epoch 1, step 300/625: loss 0.233, learning rate 9.3e-05  (13.4 min)
+  epoch 1, step 350/625: loss 0.146, learning rate 9.0e-05  (15.6 min)
+  epoch 1, step 400/625: loss 0.356, learning rate 8.7e-05  (18.2 min)
+  epoch 1, step 450/625: loss 2.234, learning rate 8.4e-05  (20.8 min)
+  epoch 1, step 500/625: loss 0.148, learning rate 8.1e-05  (23.5 min)
+  epoch 1, step 550/625: loss 0.223, learning rate 7.8e-05  (25.6 min)
+  epoch 1, step 600/625: loss 0.316, learning rate 7.6e-05  (28.2 min)
+epoch 1: train loss 0.976  dev loss 0.637  dev acc 81.42  (30.4 min so far)
+  epoch 2, step 50/625: loss 0.077, learning rate 7.1e-05  (33.4 min)
+  epoch 2, step 100/625: loss 0.026, learning rate 6.8e-05  (35.9 min)
+  epoch 2, step 150/625: loss 0.052, learning rate 6.5e-05  (38.1 min)
+  epoch 2, step 200/625: loss 0.657, learning rate 6.2e-05  (40.7 min)
+  epoch 2, step 250/625: loss 0.093, learning rate 5.9e-05  (43.1 min)
+  epoch 2, step 300/625: loss 0.223, learning rate 5.6e-05  (45.4 min)
+  epoch 2, step 350/625: loss 0.464, learning rate 5.3e-05  (47.7 min)
+  epoch 2, step 400/625: loss 0.077, learning rate 5.0e-05  (50.0 min)
+  epoch 2, step 450/625: loss 0.269, learning rate 4.7e-05  (52.0 min)
+  epoch 2, step 500/625: loss 0.063, learning rate 4.4e-05  (54.2 min)
+  epoch 2, step 550/625: loss 0.002, learning rate 4.1e-05  (56.8 min)
+  epoch 2, step 600/625: loss 0.565, learning rate 3.9e-05  (58.8 min)
+epoch 2: train loss 0.402  dev loss 0.711  dev acc 82.33  (60.9 min so far)
+  epoch 3, step 50/625: loss 0.137, learning rate 3.4e-05  (63.3 min)
+  epoch 3, step 100/625: loss 0.001, learning rate 3.1e-05  (65.6 min)
+  epoch 3, step 150/625: loss 0.069, learning rate 2.8e-05  (68.0 min)
+  epoch 3, step 200/625: loss 0.070, learning rate 2.5e-05  (70.0 min)
+  epoch 3, step 250/625: loss 0.019, learning rate 2.2e-05  (72.3 min)
+  epoch 3, step 300/625: loss 0.039, learning rate 1.9e-05  (75.1 min)
+  epoch 3, step 350/625: loss 0.016, learning rate 1.6e-05  (77.3 min)
+  epoch 3, step 400/625: loss 0.003, learning rate 1.3e-05  (79.3 min)
+  epoch 3, step 450/625: loss 0.057, learning rate 1.0e-05  (81.4 min)
+  epoch 3, step 500/625: loss 0.000, learning rate 7.4e-06  (84.1 min)
+  epoch 3, step 550/625: loss 0.005, learning rate 4.4e-06  (86.4 min)
+  epoch 3, step 600/625: loss 0.771, learning rate 1.5e-06  (88.6 min)
+epoch 3: train loss 0.132  dev loss 0.893  dev acc 82.15  (91.3 min so far)
+Training took 91 min. Peak GPU memory: 7.2 GB
+The whole GPU holds 11.2 of 17.1 GB, the other programs' share included
+Test set scored in 6.5 min
+Saved ../sweeps/probs/qwen8b_qlora_lr1e-4_seed2_last_{dev,test}.npy and added this run to ../sweeps/sweep.jsonl
+Saved the A's, B's and head to /home/tonyxdsu/a2_checkpoints/qwen8b_qlora_lr1e-4_seed2 (175 MB)
+
+QLoRA Qwen3-Embedding-8B test accuracy: 79.20  (macro-F1 78.04)
+
+RoBERTa-base, all weights fine-tuned (mean of 3 seeds)                    73.13
+Sada et al.: Qwen3-8B chat model, 4-bit, LoRA on attention, 256 tokens    77.75
+Qwen3-Embedding-4B, frozen + LR (tuned; 2,048 tokens)                     78.00
+Qwen3-Embedding-4B, LoRA in bfloat16 (mean of 3 seeds)                    78.67
+Qwen3-Embedding-8B, QLoRA (this run, seed 2)                              79.20
+(1 point = 74 test messages)

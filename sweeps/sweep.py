@@ -41,6 +41,8 @@ p.add_argument("--seed", type=int, default=423)
 p.add_argument("--select", choices=["loss", "acc", "last"], default="loss", help="which epoch --test uses")
 p.add_argument("--test", action="store_true")
 p.add_argument("--out", default="sweep.jsonl")
+p.add_argument("--probs", default="probs", help="folder for the dev and test probabilities")
+p.add_argument("--save", help="where to save the weights of the epoch --select picks")
 args = p.parse_args()
 
 device = "cuda"
@@ -188,14 +190,14 @@ for epoch in range(1, args.epochs + 1):
         if better:
             states[rule] = (epoch, {k: v.detach().cpu().clone() for k, v in model.state_dict().items()})
 
-result = {"name": args.name, "cfg": {k: v for k, v in vars(args).items() if k not in ("name", "test", "out")},
+result = {"name": args.name, "cfg": {k: v for k, v in vars(args).items() if k not in ("name", "test", "out", "probs", "save")},
           "history": history, "peak_gb": round(torch.cuda.max_memory_allocated() / 1e9, 1)}
 
 # Save dev and test probabilities for each rule's epoch, so the best setup's run can join the final ensemble
 # without retraining. Test accuracy is only computed with --test, once the setup is chosen on dev.
 states["last"] = (args.epochs, None)
-probs_dir = HERE / "probs"
-probs_dir.mkdir(exist_ok=True)
+probs_dir = HERE / args.probs
+probs_dir.mkdir(parents=True, exist_ok=True)
 done = {}   # epoch -> (dev probabilities, test logits), so an epoch two rules share is scored once
 for rule in ("last", "loss", "acc"):   # "last" first, while the model still holds the last epoch's weights
     epoch, state = states[rule]
@@ -206,6 +208,9 @@ for rule in ("last", "loss", "acc"):   # "last" first, while the model still hol
     dev_probs, test_logits = done[epoch]
     np.save(probs_dir / f"{args.name}_seed{args.seed}_{rule}_dev.npy", dev_probs)
     np.save(probs_dir / f"{args.name}_seed{args.seed}_{rule}_test.npy", test_logits.softmax(1).numpy())
+    if args.save and rule == args.select:
+        # "last" has no kept copy: the model itself still holds those weights, since "last" is scored first
+        torch.save(model.state_dict() if state is None else state, args.save)
     if args.test and rule == args.select:
         test_pred = test_logits.argmax(1).numpy()
         result.update(epoch_used=epoch, test_acc=round((test_pred == y_test).mean() * 100, 2),

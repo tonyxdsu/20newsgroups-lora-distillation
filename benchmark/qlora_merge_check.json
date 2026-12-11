@@ -1,0 +1,111 @@
+{
+ "model": "Qwen/Qwen3-Embedding-4B",
+ "adapter": "qwen4b_qlora_lr1e-4_seed423",
+ "layers": {
+  "count": 252,
+  "mean": {
+   "update_vs_weight": 0.012095377358260549,
+   "quantization_error_vs_weight": 0.09290159608991373,
+   "codes_unchanged": 0.9964167541927762,
+   "survived_vs_update": 0.5438273390607228,
+   "cosine_survived_update": 0.05702137160262773,
+   "bf16_error_vs_update": 0.15046654508582183,
+   "cosine_bf16_update": 0.987613127581657
+  },
+  "by_matrix": {
+   "down_proj": {
+    "update_vs_weight": 0.00717366047643332,
+    "quantization_error_vs_weight": 0.09369775984022352,
+    "codes_unchanged": 0.9991871996058358,
+    "survived_vs_update": 0.5591138833098941,
+    "cosine_survived_update": 0.027055356573934358,
+    "bf16_error_vs_update": 0.23355895239445898,
+    "cosine_bf16_update": 0.9721819476948844
+   },
+   "gate_proj": {
+    "update_vs_weight": 0.016358978684163757,
+    "quantization_error_vs_weight": 0.09260063038931952,
+    "codes_unchanged": 0.9885079281197654,
+    "survived_vs_update": 0.5537142505248388,
+    "cosine_survived_update": 0.10890867659408185,
+    "bf16_error_vs_update": 0.10545553142825763,
+    "cosine_bf16_update": 0.9942612879806094
+   },
+   "k_proj": {
+    "update_vs_weight": 0.014373055504014095,
+    "quantization_error_vs_weight": 0.09311540197167131,
+    "codes_unchanged": 0.999052483174536,
+    "survived_vs_update": 0.5289856592814127,
+    "cosine_survived_update": 0.06614559619790977,
+    "bf16_error_vs_update": 0.11631614756253031,
+    "cosine_bf16_update": 0.9932213806443744
+   },
+   "o_proj": {
+    "update_vs_weight": 0.009952664271824889,
+    "quantization_error_vs_weight": 0.0924038394457764,
+    "codes_unchanged": 0.9999846849176619,
+    "survived_vs_update": 0.5453041146198908,
+    "cosine_survived_update": 0.025751215043581195,
+    "bf16_error_vs_update": 0.16924343609975445,
+    "cosine_bf16_update": 0.9856422394514084
+   },
+   "q_proj": {
+    "update_vs_weight": 0.014661435839823551,
+    "quantization_error_vs_weight": 0.09287361262573136,
+    "codes_unchanged": 0.9991441037919786,
+    "survived_vs_update": 0.5359699924786886,
+    "cosine_survived_update": 0.07737864274531603,
+    "bf16_error_vs_update": 0.11509507687555419,
+    "cosine_bf16_update": 0.9932863612969717
+   },
+   "up_proj": {
+    "update_vs_weight": 0.012356066533053914,
+    "quantization_error_vs_weight": 0.09253944953282674,
+    "codes_unchanged": 0.9890560673342811,
+    "survived_vs_update": 0.5478513663013777,
+    "cosine_survived_update": 0.06727261515334249,
+    "bf16_error_vs_update": 0.13950317911803722,
+    "cosine_bf16_update": 0.9901044583982892
+   },
+   "v_proj": {
+    "update_vs_weight": 0.009791780198510323,
+    "quantization_error_vs_weight": 0.09308047882384723,
+    "codes_unchanged": 0.9999848124053743,
+    "survived_vs_update": 0.5358521069089571,
+    "cosine_survived_update": 0.026637498910228413,
+    "bf16_error_vs_update": 0.17409349212216008,
+    "cosine_bf16_update": 0.984594217605061
+   }
+  }
+ },
+ "forms": [
+  {
+   "form": "4-bit weights, LoRA left out",
+   "test_acc": 60.01,
+   "posts_per_second": 37.2,
+   "weights_gb": 2.7,
+   "predictions_changed": 2600
+  },
+  {
+   "form": "16-bit copy of the 4-bit weights, LoRA beside W",
+   "test_acc": 78.07,
+   "posts_per_second": 29.3,
+   "weights_gb": 8.27,
+   "predictions_changed": 42
+  },
+  {
+   "form": "16-bit copy of the 4-bit weights, LoRA merged",
+   "test_acc": 78.05,
+   "posts_per_second": 38.0,
+   "weights_gb": 8.13,
+   "predictions_changed": 48
+  },
+  {
+   "form": "original bfloat16 weights, LoRA merged",
+   "test_acc": 78.55,
+   "posts_per_second": 38.0,
+   "weights_gb": 8.13,
+   "predictions_changed": 484
+  }
+ ]
+}

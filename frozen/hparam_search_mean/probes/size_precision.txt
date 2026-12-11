@@ -1,0 +1,8 @@
+4B bf16   2560-d  best std C=0.001: grouped CV 79.74, test 78.02 (macro-F1 76.62) | fitted on 1/8, 1/4, 1/2, all of train: 75.70 76.38 77.56 78.02
+4B 4-bit  2560-d  best std C=0.001: grouped CV 79.61, test 78.03 (macro-F1 76.68) | fitted on 1/8, 1/4, 1/2, all of train: 75.93 76.59 77.67 78.03
+8B 4-bit  4096-d  best raw C=0.000316: grouped CV 80.63, test 78.63 (macro-F1 77.25) | fitted on 1/8, 1/4, 1/2, all of train: 76.38 77.20 78.20 78.63
+
+4B 4-bit - 4B bf16: +0.01 points. Right only in 4B bf16: 126 posts, only in 4B 4-bit: 127. McNemar p = 1. Of 4B bf16's 1620 errors, 4B 4-bit repeats 1493 (92%).
+8B 4-bit - 4B 4-bit: +0.60 points. Right only in 4B 4-bit: 252 posts, only in 8B 4-bit: 296. McNemar p = 0.0661. Of 4B 4-bit's 1619 errors, 8B 4-bit repeats 1323 (82%).
+8B 4-bit - 4B bf16: +0.61 points. Right only in 4B bf16: 256 posts, only in 8B 4-bit: 301. McNemar p = 0.0622. Of 4B bf16's 1620 errors, 8B 4-bit repeats 1319 (81%).
+The same test post's 4B vector in bfloat16 and in 4 bits: cosine similarity 0.9620 on average, 0.9393 at the 5th percentile, 0.8555 at worst.

@@ -1,0 +1,398 @@
+{
+ "results": {
+  "4B bf16": {
+   "dim": 2560,
+   "standardize": true,
+   "C": 0.001,
+   "cv_acc": 79.74,
+   "cv_fold_accs": [
+    79.68,
+    79.5,
+    79.59,
+    81.88,
+    78.05
+   ],
+   "test_acc": 78.02,
+   "test_macro_f1": 76.62,
+   "learning_curve": {
+    "0.125": 75.7,
+    "0.25": 76.38,
+    "0.5": 77.56,
+    "1.0": 78.02
+   },
+   "grid": [
+    {
+     "standardize": false,
+     "C": 0.0001,
+     "cv_acc": 79.4
+    },
+    {
+     "standardize": false,
+     "C": 0.00031622776601683794,
+     "cv_acc": 79.73
+    },
+    {
+     "standardize": false,
+     "C": 0.001,
+     "cv_acc": 79.15
+    },
+    {
+     "standardize": false,
+     "C": 0.0031622776601683794,
+     "cv_acc": 78.59
+    },
+    {
+     "standardize": false,
+     "C": 0.01,
+     "cv_acc": 78.27
+    },
+    {
+     "standardize": false,
+     "C": 0.03162277660168379,
+     "cv_acc": 77.82
+    },
+    {
+     "standardize": false,
+     "C": 0.1,
+     "cv_acc": 77.39
+    },
+    {
+     "standardize": true,
+     "C": 0.0001,
+     "cv_acc": 78.83
+    },
+    {
+     "standardize": true,
+     "C": 0.00031622776601683794,
+     "cv_acc": 79.38
+    },
+    {
+     "standardize": true,
+     "C": 0.0005623413251903491,
+     "cv_acc": 79.56
+    },
+    {
+     "standardize": true,
+     "C": 0.001,
+     "cv_acc": 79.74
+    },
+    {
+     "standardize": true,
+     "C": 0.0017782794100389228,
+     "cv_acc": 79.56
+    },
+    {
+     "standardize": true,
+     "C": 0.0031622776601683794,
+     "cv_acc": 79.28
+    },
+    {
+     "standardize": true,
+     "C": 0.01,
+     "cv_acc": 78.69
+    },
+    {
+     "standardize": true,
+     "C": 0.03162277660168379,
+     "cv_acc": 78.33
+    },
+    {
+     "standardize": true,
+     "C": 0.1,
+     "cv_acc": 77.9
+    }
+   ],
+   "embedding_cost": {
+    "model": "Qwen/Qwen3-Embedding-4B",
+    "precision": "bf16",
+    "load_seconds": 39.2,
+    "weights_gb": 8.1,
+    "train": {
+     "posts": 11096,
+     "tokens": 2262309,
+     "seconds": 284.8
+    },
+    "test": {
+     "posts": 7370,
+     "tokens": 1481201,
+     "seconds": 183.0
+    },
+    "peak_gb": 8.78
+   }
+  },
+  "4B 4-bit": {
+   "dim": 2560,
+   "standardize": true,
+   "C": 0.001,
+   "cv_acc": 79.61,
+   "cv_fold_accs": [
+    79.59,
+    79.59,
+    80.05,
+    81.25,
+    77.6
+   ],
+   "test_acc": 78.03,
+   "test_macro_f1": 76.68,
+   "learning_curve": {
+    "0.125": 75.93,
+    "0.25": 76.59,
+    "0.5": 77.67,
+    "1.0": 78.03
+   },
+   "grid": [
+    {
+     "standardize": false,
+     "C": 0.0001,
+     "cv_acc": 79.52
+    },
+    {
+     "standardize": false,
+     "C": 0.00031622776601683794,
+     "cv_acc": 79.4
+    },
+    {
+     "standardize": false,
+     "C": 0.001,
+     "cv_acc": 78.86
+    },
+    {
+     "standardize": false,
+     "C": 0.0031622776601683794,
+     "cv_acc": 78.16
+    },
+    {
+     "standardize": false,
+     "C": 0.01,
+     "cv_acc": 77.64
+    },
+    {
+     "standardize": false,
+     "C": 0.03162277660168379,
+     "cv_acc": 77.33
+    },
+    {
+     "standardize": false,
+     "C": 0.1,
+     "cv_acc": 77.02
+    },
+    {
+     "standardize": true,
+     "C": 0.0001,
+     "cv_acc": 78.51
+    },
+    {
+     "standardize": true,
+     "C": 0.00031622776601683794,
+     "cv_acc": 79.54
+    },
+    {
+     "standardize": true,
+     "C": 0.0005623413251903491,
+     "cv_acc": 79.53
+    },
+    {
+     "standardize": true,
+     "C": 0.001,
+     "cv_acc": 79.61
+    },
+    {
+     "standardize": true,
+     "C": 0.0017782794100389228,
+     "cv_acc": 79.42
+    },
+    {
+     "standardize": true,
+     "C": 0.0031622776601683794,
+     "cv_acc": 79.1
+    },
+    {
+     "standardize": true,
+     "C": 0.01,
+     "cv_acc": 78.3
+    },
+    {
+     "standardize": true,
+     "C": 0.03162277660168379,
+     "cv_acc": 77.78
+    },
+    {
+     "standardize": true,
+     "C": 0.1,
+     "cv_acc": 77.27
+    }
+   ],
+   "embedding_cost": {
+    "model": "Qwen/Qwen3-Embedding-4B",
+    "precision": "4bit",
+    "load_seconds": 9.0,
+    "weights_gb": 2.67,
+    "train": {
+     "posts": 11096,
+     "tokens": 2262309,
+     "seconds": 284.2
+    },
+    "test": {
+     "posts": 7370,
+     "tokens": 1481201,
+     "seconds": 182.4
+    },
+    "peak_gb": 4.02
+   }
+  },
+  "8B 4-bit": {
+   "dim": 4096,
+   "standardize": false,
+   "C": 0.00031622776601683794,
+   "cv_acc": 80.63,
+   "cv_fold_accs": [
+    80.67,
+    80.13,
+    81.94,
+    81.93,
+    78.5
+   ],
+   "test_acc": 78.63,
+   "test_macro_f1": 77.25,
+   "learning_curve": {
+    "0.125": 76.38,
+    "0.25": 77.2,
+    "0.5": 78.2,
+    "1.0": 78.63
+   },
+   "grid": [
+    {
+     "standardize": false,
+     "C": 0.0001,
+     "cv_acc": 80.2
+    },
+    {
+     "standardize": false,
+     "C": 0.00017782794100389227,
+     "cv_acc": 80.52
+    },
+    {
+     "standardize": false,
+     "C": 0.00031622776601683794,
+     "cv_acc": 80.63
+    },
+    {
+     "standardize": false,
+     "C": 0.0005623413251903491,
+     "cv_acc": 80.4
+    },
+    {
+     "standardize": false,
+     "C": 0.001,
+     "cv_acc": 80.26
+    },
+    {
+     "standardize": false,
+     "C": 0.0031622776601683794,
+     "cv_acc": 79.63
+    },
+    {
+     "standardize": false,
+     "C": 0.01,
+     "cv_acc": 79.12
+    },
+    {
+     "standardize": false,
+     "C": 0.03162277660168379,
+     "cv_acc": 78.84
+    },
+    {
+     "standardize": false,
+     "C": 0.1,
+     "cv_acc": 78.57
+    },
+    {
+     "standardize": true,
+     "C": 0.0001,
+     "cv_acc": 79.7
+    },
+    {
+     "standardize": true,
+     "C": 0.00031622776601683794,
+     "cv_acc": 80.48
+    },
+    {
+     "standardize": true,
+     "C": 0.001,
+     "cv_acc": 80.49
+    },
+    {
+     "standardize": true,
+     "C": 0.0031622776601683794,
+     "cv_acc": 79.93
+    },
+    {
+     "standardize": true,
+     "C": 0.01,
+     "cv_acc": 79.34
+    },
+    {
+     "standardize": true,
+     "C": 0.03162277660168379,
+     "cv_acc": 78.89
+    },
+    {
+     "standardize": true,
+     "C": 0.1,
+     "cv_acc": 78.54
+    }
+   ],
+   "embedding_cost": {
+    "model": "Qwen/Qwen3-Embedding-8B",
+    "precision": "4bit",
+    "load_seconds": 70.7,
+    "weights_gb": 4.83,
+    "train": {
+     "posts": 11096,
+     "tokens": 2262309,
+     "seconds": 473.9
+    },
+    "test": {
+     "posts": 7370,
+     "tokens": 1481201,
+     "seconds": 307.1
+    },
+    "peak_gb": 7.22
+   }
+  }
+ },
+ "comparisons": {
+  "4B bf16 vs 4B 4-bit": {
+   "diff": 0.01,
+   "only_first": 126,
+   "only_second": 127,
+   "p": 1.0,
+   "both_wrong": 1493,
+   "first_wrong": 1620,
+   "second_wrong": 1619
+  },
+  "4B 4-bit vs 8B 4-bit": {
+   "diff": 0.6,
+   "only_first": 252,
+   "only_second": 296,
+   "p": 0.06613123928975301,
+   "both_wrong": 1323,
+   "first_wrong": 1619,
+   "second_wrong": 1575
+  },
+  "4B bf16 vs 8B 4-bit": {
+   "diff": 0.61,
+   "only_first": 256,
+   "only_second": 301,
+   "p": 0.06217699777439552,
+   "both_wrong": 1319,
+   "first_wrong": 1620,
+   "second_wrong": 1575
+  },
+  "cosine 4B bf16 vs 4-bit": {
+   "mean": 0.9619794487953186,
+   "min": 0.8554801344871521,
+   "p5": 0.9393308758735657
+  }
+ }
+}

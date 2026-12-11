@@ -399,7 +399,9 @@ Tests:
   that rents single cards.
 - **Any optimizer change confounds 4B vs. 8B.** For a clean model-size comparison, rerun the 4B with the same
   optimizer.
-- **What companies mostly do instead:** LoRA or QLoRA. LoRA on the 8B in bfloat16 needs about 20 GB.
+- **What companies mostly do instead:** LoRA or QLoRA. LoRA on the 8B in bfloat16 needs about 17 GB (projected later
+  from a timing test; this line first said 20), so it doesn't fit on the 5070 Ti either. QLoRA does: "Qwen3-Embedding-8B
+  with QLoRA" below.
 
 ## Distilling the LoRA Qwen into RoBERTa-base (`Distilled Roberta LoRA Qwen3-Embedding-4B.ipynb`)
 
@@ -504,6 +506,271 @@ The new teacher:
   - teacher-labeled new inputs (crops of posts, and the parts of long posts beyond 512 tokens) with this teacher;
   - distilling Qwen's 2,560-d embedding into `<s>`.
 
+## Qwen3-Embedding-8B with QLoRA (`lora/QLoRA Qwen3-Embedding-8B.ipynb`, 2026-12-10)
+
+Does a model with 1.9 times the weights do better with the same recipe, and what does it cost to use? The 8B's weights
+take 15.1 GB in bfloat16, so the 4B notebook's LoRA doesn't fit on a 16 GB GPU (about 17 GB with activations, projected
+from a timing test on layers of the 8B's size). QLoRA ([Dettmers et al. 2023](https://arxiv.org/abs/2305.14314)) stores
+the frozen weights in 4 bits (NF4 levels and double quantization: 4.127 bits per weight) and trains LoRA on top of them.
+
+**Protocol, fixed before the first run:**
+- **Recipe:** the 4B LoRA recipe above, unchanged: rank 16, α 32, dropout 0.05 on all 7 projection matrices of all 36
+  layers, lr 1e-4, 3 epochs, last epoch's weights, 512 tokens, the same dev split. On the 8B that's 43.7M trainable
+  weights with the head, 0.57% of the model.
+- **Three things change at once** from the 4B notebook: the model (4B → 8B), the frozen weights' precision (bfloat16 →
+  4 bits), and the LoRA code (Hugging Face's `peft` instead of the notebook's own layer; the notebook checks that the
+  two compute the same output).
+- **Control:** the same notebook with `MODEL` set to the 4B. 4B bfloat16 → 4B 4-bit is what 4 bits cost. 4B 4-bit →
+  8B 4-bit is what the size gains.
+- **A second check with no training recipe in it:** LR on the frozen vectors of the 4B in bfloat16, the 4B in 4 bits
+  and the 8B in 4 bits (next section).
+- **Prediction:** a wall: the 8B lands within 1 point of the 4B. Qwen's model card reports MTEB English classification
+  scores of 85.76 / 89.84 / 90.43 for the 0.6B / 4B / 8B: +4.1, then +0.6. Our frozen 0.6B → 4B step was +4.0.
+- **Decision rule:** 3-seed test means; under 1 point counts as no effect.
+- **No tuning for the 8B.** A setting tuned for one model and not the other would be a second difference between them.
+  On the 4B, learning rates from 5e-5 to 2e-4 moved dev accuracy less than the seed did; on RoBERTa, ranks 4, 16 and 64
+  tied; and the QLoRA paper found that the rank doesn't matter once LoRA is on every matrix (its Section 4).
+
+| Run | Dev acc by epoch | Dev loss by epoch | Test acc | Test macro-F1 |
+|---|---|---|---|---|
+| 8B 4-bit, seed 423 (the notebook) | 80.88, 80.88, **82.15** | **0.603**, 0.760, 0.909 | 79.58 | 78.50 |
+| 8B 4-bit, seed 1 | 81.15, 80.97, **82.24** | **0.620**, 0.696, 0.884 | 79.48 | 78.21 |
+| 8B 4-bit, seed 2 | 81.42, **82.33**, 82.15 | **0.637**, 0.711, 0.893 | 79.20 | 78.04 |
+| 8B 4-bit: mean of 3 (std 0.20) / ensemble | | | **79.42 / 80.18** | 78.25 / 78.97 |
+| 4B 4-bit (the control), seed 423 | 80.88, 81.24, **82.24** | **0.608**, 0.735, 0.937 | 78.03 | 76.99 |
+| 4B 4-bit (the control), seed 1 | 79.89, 81.06, **82.33** | **0.633**, 0.682, 0.866 | 78.36 | 77.15 |
+| 4B 4-bit (the control), seed 2 | 80.79, **82.60**, 81.33 | **0.653**, 0.700, 0.933 | 78.52 | 77.49 |
+| 4B 4-bit: mean of 3 (std 0.25) / ensemble | | | 78.30 / 79.10 | 77.21 / 78.01 |
+| 4B bfloat16 (from above): mean of 3 / ensemble | | | 78.67 / 79.73 | 77.54 / 78.58 |
+
+**The comparison the rule was written for: the 8B in 4 bits against the 4B in bfloat16, 3 seeds each**
+(`python sweeps/compare.py qwen_lora_lr1e-4:last qwen8b_qlora_lr1e-4:last`):
+- **+0.75 on the means** (79.42 vs. 78.67, 55 posts): under 1 point, so by the rule the 8B has no effect, and the
+  prediction holds for the pair that fits on this GPU. The gain is consistent all the same: every 8B run (79.20 to
+  79.58) beat every 4B run, the rerun below included (78.66 to 79.08). The next block splits the 0.75 into size and
+  precision, and at equal precision the prediction fails.
+- **Ensembles: 80.18 vs. 79.73** (+0.45; 274 posts right only for the 8B's, 241 only for the 4B's; McNemar p = 0.16).
+  The 8B's ensemble is the project's best result that wasn't picked using test.
+- **The two sizes make the same errors.** Of the 4B ensemble's 1,494 errors, the 8B's repeats 1,220 (82%), 894 of them
+  with the same wrong class. A perfect chooser between the two would score 83.45.
+- **Blending the two ensembles: 80.62** (the mean of their probabilities; the weight chosen on dev was 0.5, dev
+  83.59). That's 0.44 over the 8B's ensemble alone (133 vs. 100 posts, p = 0.036), for the cost of six models.
+- **The short posts stay hard.** By words per post, 4B ensemble / 8B ensemble: up to 25 words, 56.44 / 57.62; 26–100,
+  79.88 / 80.10; 101–400, 87.28 / 87.71; over 400, 86.11 / 86.62. The 1,017 posts of 25 words or fewer hold 30% of
+  the 8B ensemble's 1,461 errors.
+- **The 8B's seeds agree with each other on 89 to 90% of the test posts** (the 4B's on 87.5 to 87.8%). An 8B run and
+  a 4B run agree on 85 to 86%.
+- **Against Sada et al.'s LoRA Qwen3-8B (77.75 on these posts),** the closest published setup, also a LoRA on a 4-bit
+  8B Qwen3: the three 8B runs lead by 1.45 to 1.83 (each p < 0.0001) and their ensemble by 2.43 (425 vs. 246 posts,
+  p = 5e-12). On Kimi-K2's 494 posts the ensemble scores 80.36 against 77.33 (p = 0.12).
+
+**Size against precision, 3 seeds each** (`python sweeps/compare.py qwen4b_qlora_lr1e-4:last qwen8b_qlora_lr1e-4:last`,
+and `qwen_lora_lr1e-4:last qwen4b_qlora_lr1e-4:last`):
+
+| 3-seed means | Test acc | Difference | Same seed, lowest to highest | Ensembles | McNemar on the ensembles |
+|---|---|---|---|---|---|
+| Size, at equal precision: 4B 4-bit → 8B 4-bit | 78.30 → 79.42 | **+1.12** | +0.68 to +1.55 | 79.10 → 80.18 (+1.08) | 309 vs. 230 posts, p = 0.0008 |
+| 4 bits, at equal size: 4B bfloat16 → 4B 4-bit | 78.67 → 78.30 | **−0.37** | −0.15 to −0.65 | 79.73 → 79.10 (−0.63) | 160 vs. 206 posts, p = 0.018 |
+| Both (the block above): 4B bfloat16 → 8B 4-bit | 78.67 → 79.42 | **+0.75** | +0.53 to +0.90 | 79.73 → 80.18 (+0.45) | 274 vs. 241 posts, p = 0.16 |
+
+- **At equal precision the size is worth about a point: +1.12.** That's over the bar, so by the rule it's an effect, and
+  the prediction fails by 0.12. Every 8B run (79.20 to 79.58) beat every 4-bit 4B run (78.03 to 78.52). The bar sits
+  inside the range of the three seeds, so "about a point" is as exact as 3 seeds get.
+- **4 bits cost the fine-tuned 4B 0.37:** under the bar, so by the rule no effect. It's probably real and small all the
+  same: every 4-bit run is below every bfloat16 run (78.52 at best, against 78.66 at worst), and the ensembles differ
+  by 0.63 (p = 0.018). On frozen vectors 4 bits cost nothing (next section).
+- **So the 0.75 is +1.12 for the size and −0.37 for the 4 bits.** That split is exact for these three models, because
+  the same 4-bit 4B is in both differences. What 4 bits cost the 8B itself can't be measured here, since it doesn't
+  fit in bfloat16. The prediction held for the pair that fits on this GPU, and not at equal precision.
+- **A 4-bit run differs from a bfloat16 run about as much as two seeds differ.** A 4-bit 4B run and a bfloat16 4B run
+  agree on 86.9 to 88.5% of the test posts. Two runs of the same recipe agree on 87.4 to 87.8%. The two 4B ensembles
+  share 89% of their errors (1,334 of 1,494).
+- **The size gains about a point at every post length.** By words per post, 4-bit 4B ensemble → 8B ensemble: up to 25
+  words, 56.74 → 57.62; 26–100, 78.97 → 80.10; 101–400, 86.62 → 87.71; over 400, 85.59 → 86.62. Of the 4-bit 4B
+  ensemble's 1,540 errors, the 8B's repeats 1,231 (80%), 860 of them with the same wrong class.
+- **Dev can't see any of it.** Last-epoch dev accuracy, mean of 3 seeds: 82.06 (4B bfloat16), 81.97 (4B 4-bit), 82.18
+  (8B). Dev has 1,109 posts, so one dev accuracy has a standard error of about 1.1 points. The dev ensembles even put
+  the 4-bit 4B first (83.68, against 82.42 and 82.69), and on test it's last (79.10). A blend weight chosen on dev
+  between the two 4B ensembles puts everything on the 4-bit one.
+- **Other blends, for the record:** the two 4-bit ensembles, 80.46 (dev 84.04); all three ensembles, 80.45. Neither
+  beats the 80.62 above, and none of these was planned before the runs.
+
+**Single runs, reruns and the cost of training:**
+- **On seed 423 alone the split looked bigger:** +1.55 for the size (p = 0.00001 between the two runs) and −0.65 for
+  the 4 bits (p = 0.04), +0.90 together (p = 0.01). The 3-seed means above are the ones the rule is for.
+- **The same seed doesn't give the same model.** The benchmark needed trained weights, which the earlier runs hadn't
+  saved, so one seed-423 run of each model was repeated (records in `~/a2_checkpoints/runs.jsonl`, not in
+  `sweep.jsonl`, and not counted in any mean):
+
+  | Seed 423 | First run | Rerun | Same prediction on test |
+  |---|---|---|---|
+  | LoRA Qwen3-Embedding-4B (notebook, then `sweep_qwen_lora.py`) | 78.68 | 79.08 | 91.5% |
+  | Fine-tuned RoBERTa (`sweep.py` both times) | 72.84 | 73.47 | 92.1% |
+  | LoRA RoBERTa | 73.23 | 73.05 | 84.0% |
+  | Distilled RoBERTa | 74.49 | 74.57 | 94.5% |
+
+  The two 4B runs start out together (after epoch 1, dev accuracy 80.70 in both and dev loss 0.631 and 0.632) and
+  then drift apart (80.79 and 81.79 after epoch 2). Training on a GPU isn't deterministic unless it's forced to be,
+  and these runs didn't force it. So with the seed held fixed, a run's test accuracy still moved by 0.1 to 0.6
+  points. Against the 4B's rerun, seed 423's 8B leads by 0.50 (p = 0.15), not 0.90, and 4 bits cost 1.04, not 0.65. Two
+  4B runs with different seeds disagree on 12.4% of the test posts; the same-seed rerun disagrees on 8.5%, about
+  two-thirds as much.
+- **One 8B scores a little under three 4Bs:** 79.42 on average (this seed: 79.58) against the bfloat16 4B's 3-seed
+  ensemble at 79.73 (this seed against it: p = 0.68).
+- **Cost of training:**
+
+  | | Per epoch | Training | Scoring test | Peak GPU memory |
+  |---|---|---|---|---|
+  | 4B, bfloat16 | 16.4 min (17.9 in the rerun) | 49 min | about 3 min | 9.6 GB |
+  | 4B, 4-bit | 19.2 min | 58 min | 3.9 min | 4.2 GB |
+  | 8B, 4-bit | 30.0 min | 90 min | 6.4 min | 7.2 GB |
+
+  4 bits buy memory: the 4B's peak more than halves, and the 8B needs less than the 4B does in bfloat16. They cost a
+  little time, because every forward pass dequantizes the weights.
+
+**A pitfall worth more than the result: LoRA that doesn't train, with no error.** Most QLoRA tutorials call `peft`'s
+`prepare_model_for_kbit_training` between loading the model and adding LoRA. With this project's versions it breaks
+training without an error:
+- **The cause is a version mismatch.** With default arguments, peft 0.22's helper turns gradient checkpointing on and
+  leaves the implementation to Transformers. Transformers 4.53, which this project is pinned to, defaults to the
+  older "reentrant" one, which passes no gradient back through a layer whose input doesn't require one. The helper
+  adds the fix for that (a hook that makes the embedding output require a gradient) only if it's called with
+  `use_reentrant=True` spelled out.
+- **The effect:** layer 1's input comes from the frozen embedding table, so no layer passes a gradient back, and no
+  LoRA matrix trains. On a tiny 4-bit Qwen3 (`lora/kbit_helper_check.py`, 20 seconds), 0 of 14 $B$ matrices got a
+  gradient.
+- **Nothing fails.** The only sign is a PyTorch warning, and the head still trains on the frozen model's vectors, so
+  the loss falls: from 3.20 to 0.004 in 30 steps on one batch of the tiny model, with every $B$ still at zero. The
+  real run would have ended as a slow linear probe labeled "QLoRA".
+- **What the notebook does:** skips the helper, turns checkpointing on with `use_reentrant=False`, and asserts before
+  the long run that every $B$ has a nonzero gradient (252 of 252). The helper also works when `use_reentrant` is
+  passed to it, either way (14 of 14), but it converts the frozen embedding table to 32-bit: 1.2 GB for nothing on
+  the 8B.
+
+### Frozen: size against precision (`frozen/hparam_search_mean/probes/lr_size_precision.py`)
+
+LR on each model's frozen last-token vectors, read as the LoRA notebooks read a post (the newsgroup instruction, 512
+tokens). C and input scaling by thread-grouped 5-fold CV, then one refit on all of train and one look at test.
+
+| Frozen model + LR | Grouped CV | Test acc | Test macro-F1 | LR fitted on 1/8, 1/4, 1/2 of train |
+|---|---|---|---|---|
+| 4B, bfloat16 | 79.74 | 78.02 | 76.62 | 75.70, 76.38, 77.56 |
+| 4B, 4-bit | 79.61 | 78.03 | 76.68 | 75.93, 76.59, 77.67 |
+| 8B, 4-bit | 80.63 | 78.63 | 77.25 | 76.38, 77.20, 78.20 |
+
+- **4 bits cost nothing:** +0.01 (126 posts right only in bfloat16, 127 only in 4 bits; McNemar p = 1). The vectors
+  did move: the same post's bfloat16 and 4-bit vectors have a cosine similarity of 0.962 on average and 0.855 at worst.
+  The quantization error went where the classifier doesn't look.
+- **The size gained 0.60** (252 vs. 296 posts, p = 0.066): under the bar, and the +0.6 that MTEB's numbers predicted.
+  CV put it at 1.0.
+- **Twice the labels is worth about what twice the weights is.** The last doubling of the training posts (5,548 →
+  11,096) gained 0.46 for the 4B and 0.43 for the 8B, and the 8B fitted on half the posts (78.20) scores what the 4B
+  scores on all of them (78.02). The curve is flattening: the doublings before it gained about 0.7 and 1.1.
+- **Cost, for all 18,466 posts:** 7.8 minutes for the 4B in either precision (peak 8.8 GB in bfloat16, 4.0 GB in 4
+  bits), 13.0 minutes for the 8B in 4 bits (7.2 GB). In batches of up to 8,192 tokens, 4 bits cost no time: 182 s
+  against 183 s for the test posts.
+
+## What each prediction costs (`benchmark/Inference benchmark.ipynb`, 2026-12-10)
+
+Each trained model on the 7,370 test posts, on the 5070 Ti in plain PyTorch, with bfloat16 autocast:
+- **Throughput:** one pass in length-sorted batches of up to 8,192 tokens, after 6 warm-up batches.
+- **Latency:** 300 posts one at a time (the same 300 for every model), after 20 warm-up posts; median and 95th
+  percentile.
+- **Accuracy** comes from the timed forward passes, so every row's accuracy is of the model exactly as timed.
+- **The models** are the seed-423 reruns that saved their weights, so the accuracies are single runs, not the 3-seed
+  means. Timing ends when the scores are in CPU memory. Tokenizing isn't included (0.33 ms per post for RoBERTa, 0.35
+  for Qwen, on the CPU).
+
+| Model | Form | Test acc | Posts/s, batched | One post: median / p95 (ms) | Up to 64 tokens / over 256 (ms) | Weights (GB) | Peak (GB) |
+|---|---|---|---|---|---|---|---|
+| RoBERTa-base, fine-tuned | as trained | 73.42 | 1,472 | 5.4 / 24.4 | 5.5 / 5.1 | 0.50 | 0.74 |
+| RoBERTa-base, distilled | as trained | 74.59 | 1,427 | 5.3 / 19.5 | 5.5 / 5.1 | 0.53 | 0.74 |
+| RoBERTa-base, LoRA | LoRA beside W | 73.05 | 1,009 | 12.0 / 14.1 | 12.9 / 11.3 | 0.54 | 0.79 |
+| RoBERTa-base, LoRA | merged into W | 73.09 | 1,452 | 5.2 / 10.4 | 5.4 / 5.0 | 0.53 | 0.74 |
+| Qwen3-Embedding-4B, LoRA (bfloat16) | LoRA beside W | 79.06 | 32.7 | 50.2 / 98.0 | 46.1 / 75.0 | 8.27 | 9.08 |
+| Qwen3-Embedding-4B, LoRA (bfloat16) | merged into W | 79.04 | 38.3 | 34.2 / 69.1 | 26.5 / 61.4 | 8.13 | 8.79 |
+| Qwen3-Embedding-4B, QLoRA (4-bit) | LoRA beside W | 78.07 | 31.1 | 77.6 / 169.4 | 55.3 / 99.1 | 3.04 | 3.85 |
+| Qwen3-Embedding-4B, QLoRA (4-bit) | merged, re-quantized | **64.38** | 37.8 | 54.5 / 100.6 | 35.9 / 76.7 | 2.90 | 3.55 |
+| Qwen3-Embedding-8B, QLoRA (4-bit) | LoRA beside W | 79.54 | 19.3 | 108.4 / 170.9 | 57.7 / 148.4 | 5.25 | 6.32 |
+| Qwen3-Embedding-8B, QLoRA (4-bit) | merged, re-quantized | **74.63** | 22.4 | 89.9 / 141.6 | 44.2 / 127.6 | 5.07 | 5.95 |
+
+- **The three RoBERTas run at the same speed once LoRA is merged** (1,427 to 1,472 posts per second, 5.2 to 5.4 ms):
+  the same network with different numbers in it. Unmerged, LoRA is 31% slower in batches and takes 2.3 times as long
+  for one post. Merging changed 36 of the 7,370 predictions.
+- **The merge itself is nearly free** (`benchmark/merge_cost.py`): 0.2 s for RoBERTa's 72 matrices and 0.3 s for the 4B's
+  252, on the GPU. What it costs is storage: a merged 4B is a full 8 GB copy of the weights, where its adapter is a
+  132 MB file.
+- **4 bits cost time only where there's little else to do.** The 4B without LoRA beside W in either precision (the two
+  merged rows): 1% slower in batches (37.8 vs. 38.3 posts per second), 59% slower for one post (54.5 vs. 34.2 ms).
+  Dequantizing 252 matrices is the same work for 1 token as for 8,192, about 20 ms per forward pass. The frozen
+  embedding passes agree: 182 s in 4 bits, 183 s in bfloat16.
+- **The 8B is 1.6 times slower than the 4B in batches** (both 4-bit, LoRA beside W), less than its 1.9 times the
+  weights. For one post: 1.04 times for posts up to 64 tokens, where both spend their time on the overhead of the
+  same 36 layers, and 1.5 times for posts over 256 tokens.
+- **The 8B in 4 bits against the 4B in bfloat16, each in its best form:** half the batch speed (19.3 vs. 38.3), 3.2
+  times the time for one post (108 vs. 34 ms), two-thirds of the memory (5.25 vs. 8.13 GB).
+- **One 8B against three 4Bs:** it scores a little less (79.42 on average, vs. the ensemble's 79.73). For one post it
+  takes 108 ms against 3 × 34 = 103 ms, and in batches 52 s against 78 s per 1,000 posts. Three merged 4Bs are 24 GB,
+  though, so on this GPU they run one after another. To be in memory together they share one copy of the weights,
+  with the three adapters beside it (8.5 GB): 3 × 50 = 151 ms for one post, and 92 s per 1,000 posts.
+- **RoBERTa is 38 times faster than the 4B in batches and 6 times faster for one post** (76 and 20 times for the 8B).
+  Its 5 ms is nearly all overhead: the same for short and long posts. A million posts: 11 minutes, 7.3 hours and 14.4
+  hours.
+- **Bigger batches didn't help RoBERTa** (1,380 posts per second at 32,768 tokens per batch), and tokenizing takes
+  half as long as its GPU work in batches (0.33 vs. 0.68 ms per post).
+- **The accuracies match the training runs' own** to within 0.05 (73.47, 74.57, 73.05, 79.08, 78.03, 79.58), so the
+  checkpoints loaded correctly.
+
+### Merging a QLoRA adapter into 4-bit weights erases most of it (`benchmark/qlora_merge_check.py`)
+
+`peft`'s `merge_and_unload()` on a 4-bit model dequantizes W, adds LoRA's update ΔW = (α/r)BA, and quantizes the sum
+to 4 bits again. It warns of "rounding errors". Here they cost 13.7 points on the 4B (2,235 predictions changed) and
+4.9 on the 8B (1,283). The same merge into bfloat16 weights changed 45 predictions.
+
+Measured on all 252 LoRA layers of each seed-423 adapter:
+
+| Mean over the layers | 4B | 8B |
+|---|---|---|
+| Size of LoRA's update, ‖ΔW‖ / ‖W‖ | 1.2% | 1.0% |
+| Error of quantizing W to 4 bits in the first place, / ‖W‖ | 9.3% | 9.4% |
+| Weights whose 4-bit code is unchanged after the merge | 99.64% | 99.73% |
+| Cosine similarity between the change the merge made and ΔW | 0.06 | 0.04 |
+| The same for a merge into bfloat16 | 0.99 | 0.98 |
+
+- **Why:** the update is about 1% of the weights' size, and the gap between two neighbouring NF4 levels is far bigger
+  (8% to 30% of a block's largest weight). So nearly every weight rounds back to the level it had, and its part of
+  ΔW is gone. The few weights that do cross to the next level jump a whole gap, which is why the change that survives
+  barely points in ΔW's direction.
+
+The trained 4B (seed 423) in other forms, with the benchmark's batches. The first two rows are the benchmark's.
+"Predictions changed" is counted against the first row for the second, and against the training run's own
+predictions for the rest:
+
+| Form of the QLoRA 4B | Test acc | Predictions changed | Posts/s, batched | Weights (GB) |
+|---|---|---|---|---|
+| 4-bit weights, LoRA beside W (as trained) | 78.07 | | 31.1 | 3.04 |
+| 4-bit weights, LoRA merged and quantized again | **64.38** | 2,235 | 37.8 | 2.90 |
+| 4-bit weights, LoRA left out | **60.01** | 2,600 | 37.2 | 2.70 |
+| 16-bit copy of the 4-bit weights, LoRA beside W | 78.07 | 42 | 29.3 | 8.27 |
+| 16-bit copy of the 4-bit weights, LoRA merged | 78.05 | 48 | 38.0 | 8.13 |
+| Original bfloat16 weights, LoRA merged | 78.55 | 484 | 38.0 | 8.13 |
+
+- **The merge kept about a quarter of the adapter.** With LoRA left out altogether, the trained head scores 60.01 on
+  the 4-bit model. LoRA adds 18.1 points to that, and the merged model keeps 4.4 of them. It ends up below even
+  frozen + LR (78.03), whose head was fitted to the untrained model.
+- **On the 8B it kept less, 8%:** 74.19 with LoRA left out, 74.63 merged, 79.54 as trained (`qlora_merge_check_8b.txt`).
+  The 8B's merge cost fewer points than the 4B's only because its trained head already does well on the model
+  without the adapter.
+- **Merging into a 16-bit copy of the weights works:** 78.05 against 78.07, at the bfloat16 model's speed (38.0 posts
+  per second, against 31.1 with LoRA beside the 4-bit weights). It gives up the memory: 8.13 GB against 3.04.
+- **So QLoRA's saving is in training, and inference is a choice.** Training peaked at 4.2 GB instead of 9.6. After
+  that it's 4-bit memory with LoRA beside W (14 to 18% slower in batches than the same model without it), or merged
+  speed in 16 bits.
+- **The adapter also works on the original bfloat16 weights,** which it never saw in training: 78.55, with 484
+  predictions changed. That's 35 posts more than the 4-bit model it was trained on, from one adapter, so the gain
+  itself may be noise. If it isn't, most of what 4 bits cost is paid at inference and not in training.
+- **Scope:** this is for an adapter whose update is 1% of the weights. A much larger update would move more codes.
+
 ## Baseball vs. hockey (2 classes, A2's original task)
 
 `Fine-tuned Roberta 2 Class.ipynb`: the same notebook and RoBERTa recipe, 1,053 training posts, 118 dev posts, 777 test posts (1 point ≈ 8 posts).
@@ -535,6 +802,8 @@ full fine-tune runs (conjecture 2 held for RoBERTa); only the part of point 3 ab
 | LoRA Qwen3-8B chat model (Sada et al.) | LoRA, attention only | 77.75 | not run here |
 | Frozen Qwen3-Embedding-4B + LR / + MLP, 10-seed ensemble | none | 78.00 / 78.97 | encode once: 18 min at 512 tokens, more at 2,048 |
 | LoRA Qwen3-Embedding-4B (lr 1e-4): mean of 3 seeds / ensemble | 33M LoRA weights | 78.67 / 79.73 | 49 min per run, 9.6 GB |
+| QLoRA Qwen3-Embedding-4B, 4-bit (lr 1e-4): mean of 3 seeds / ensemble | 33M LoRA weights | 78.30 / 79.10 | 58 min per run, 4.2 GB |
+| QLoRA Qwen3-Embedding-8B, 4-bit (lr 1e-4): mean of 3 seeds / ensemble | 44M LoRA weights | 79.42 / 80.18 | 90 min per run, 7.2 GB |
 
 **1. Fine-tuning RoBERTa gains about 5 points by fixing its frozen vectors.**
 - Frozen + LR 67.23, + tuned MLP 68.33 → fine-tuned 72.69 (all 4 RoBERTa-recipe runs) to 73.13 (the 3 `sweep.py`
@@ -623,10 +892,31 @@ size fixed.**
 - An LR refit on cached vectors varies by 0.1–0.2 (solver noise) and takes about 2 s, so a CV search over hundreds of
   settings is cheap.
 
+**7. Twice the embedding model bought about a point, for 2 to 3 times the cost of each prediction.**
+- QLoRA Qwen3-Embedding-8B averaged 79.42 over 3 seeds. That's 0.75 above LoRA on the 4B in bfloat16, under the
+  1-point rule, and 1.12 above the 4B in 4 bits, just over it. So the size is worth about a point, and the 4 bits
+  that fit the 8B into 16 GB cost the 4B 0.37 (nothing on frozen vectors).
+- It's the diminishing return the published numbers predicted. MTEB's classification score goes up 4.1 from the 0.6B
+  to the 4B, then 0.6 to the 8B. Frozen + LR here went up 4.0, then 0.6. On full posts, Zhao et al.'s Llama-3-70B
+  added 0.3 to the 8B (point 4).
+- The errors that are left are shared. The 8B's ensemble repeats 82% of the 4B ensemble's errors, and 30% of its own
+  are in posts of 25 words or fewer. Blending the two ensembles gains 0.44 (80.62) for six models' cost. On the frozen
+  learning curve, twice the labels is worth about what twice the weights is.
+- Each prediction costs 2 to 3 times as much as the 4B's in bfloat16 with LoRA merged: half the posts per second, and
+  3.2 times as long for one post. One 8B takes about what three passes of the 4B take, and scores 0.3 under
+  their ensemble, but three merged 4Bs don't fit in 16 GB together.
+- 4 bits trade memory for time and a little accuracy. The 4B's weights take 3.0 GB instead of 8.1 and it loses 0.37
+  points. Its adapter can't be merged back into the 4-bit weights, so it runs 19% fewer posts per second and takes
+  2.3 times as long for one post.
+- So on this GPU I'd use the 4B in bfloat16. The 8B is for when a point of accuracy is worth more than the latency, or
+  when memory is tight (5.3 GB against 8.1).
+
 ### When I'd still fine-tune an encoder
 - **When each prediction must be cheap.** RoBERTa-base has 1/32 of Qwen3-Embedding-4B's weights. Sada et al. measured,
   at batch 1 on an RTX 3090: DistilBERT 5.4 ms per post, their LoRA Qwen3-8B classifier 97 ms, Complement NB 0.14 ms
-  on CPU. Our frozen 4B took 7 min 20 s for the 7,370 test posts, about 60 ms each (batch 16, unsorted).
+  on CPU. Our frozen 4B took 7 min 20 s for the 7,370 test posts, about 60 ms each (batch 16, unsorted). In the
+  benchmark above, at batch 1: RoBERTa-base 5 ms, the merged LoRA 4B 34 ms, the QLoRA 8B 108 ms. In batches, RoBERTa
+  is 38 times faster than the 4B.
 - **When the label isn't about what the text means or is about.** Embedding training decides what the vector keeps:
   NewsEmbed's cost it 1–4 points on XTREME's token-level and reasoning tasks. A model trained on topic and meaning may
   drop what a task about style, tone or authorship needs, while fine-tuning trains the vector on the task's own
@@ -643,6 +933,7 @@ size fixed.**
 - **One kind of task.** Full 20NG and baseball vs. hockey are both topic classification, where keywords carry most of
   the signal.
 - **Pending run.** The full fine-tune of Qwen3-Embedding-4B hasn't run.
+- **The 8B never ran in bfloat16,** which doesn't fit in 16 GB, so what 4 bits cost it is inferred from the 4B.
 - **Test was looked at during the Qwen sweep.** The lr 2e-4 follow-up was chosen from a test score. It's reported as
   such, and the LoRA rows above use the protocol's 1e-4.
 - **Unequal sizes.** The fine-tuned encoder is base size (125M). A fine-tuned large encoder (355–395M) would narrow

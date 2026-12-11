@@ -1,0 +1,48 @@
+NVIDIA GeForce RTX 5070 Ti | torch 2.14.1+cu130 | checkpoints in /home/tonyxdsu/a2_checkpoints
+7,370 test posts
+RoBERTa  mean 190 tokens, median 136, 10.7% cut at 512, 1,400,535 tokens in all. Tokenizing: 0.33 ms per post (CPU, all posts in one call)
+Qwen     mean 201 tokens, median 151, 10.1% cut at 512, 1,481,201 tokens in all. Tokenizing: 0.35 ms per post (CPU, all posts in one call)
+RoBERTa-base, fine-tuned, as trained                 acc 73.42 |  1472.1 posts/s (5 s) | one post: median 5.4 ms, p95 24.4 ms | weights 0.50 GB, peak 0.74 GB
+RoBERTa-base, distilled, as trained                  acc 74.59 |  1427.4 posts/s (5 s) | one post: median 5.3 ms, p95 19.5 ms | weights 0.53 GB, peak 0.74 GB
+RoBERTa-base, LoRA, LoRA beside W                    acc 73.05 |  1009.0 posts/s (7 s) | one post: median 12.0 ms, p95 14.1 ms | weights 0.54 GB, peak 0.79 GB
+  merged 72 LoRA layers into their W
+RoBERTa-base, LoRA, merged into W                    acc 73.09 |  1452.2 posts/s (5 s) | one post: median 5.2 ms, p95 10.4 ms | weights 0.53 GB, peak 0.74 GB
+  predictions that merging changed: 36 of 7370
+loaded in 2 s
+Qwen3-Embedding-4B, LoRA (bfloat16), LoRA beside W   acc 79.06 |    32.7 posts/s (225 s) | one post: median 50.2 ms, p95 98.0 ms | weights 8.27 GB, peak 9.08 GB
+  merged 252 LoRA layers into their W (rounded to bfloat16)
+Qwen3-Embedding-4B, LoRA (bfloat16), merged into W   acc 79.04 |    38.3 posts/s (193 s) | one post: median 34.2 ms, p95 69.1 ms | weights 8.13 GB, peak 8.79 GB
+  predictions that merging changed: 45 of 7370
+/home/tonyxdsu/venvs/cs423/lib/python3.12/site-packages/peft/import_utils.py:52: FutureWarning: Support for Transformers < 5.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have Transformers 4.53.2. Please upgrade to Transformers >= 5.6.
+  warnings.warn(
+loaded in 5 s
+Qwen3-Embedding-4B, QLoRA (4-bit), LoRA beside W     acc 78.07 |    31.1 posts/s (237 s) | one post: median 77.6 ms, p95 169.4 ms | weights 3.04 GB, peak 3.85 GB
+/home/tonyxdsu/venvs/cs423/lib/python3.12/site-packages/peft/tuners/lora/bnb.py:387: UserWarning: Merge lora module to 4-bit linear may get different generations due to rounding errors.
+  warnings.warn(
+Qwen3-Embedding-4B, QLoRA (4-bit), merged, re-quantized acc 64.38 |    37.8 posts/s (195 s) | one post: median 54.5 ms, p95 100.6 ms | weights 2.90 GB, peak 3.55 GB
+  predictions that merging changed: 2235 of 7370
+loaded in 34 s
+Qwen3-Embedding-8B, QLoRA (4-bit), LoRA beside W     acc 79.54 |    19.3 posts/s (383 s) | one post: median 108.4 ms, p95 170.9 ms | weights 5.25 GB, peak 6.32 GB
+/home/tonyxdsu/venvs/cs423/lib/python3.12/site-packages/peft/tuners/lora/bnb.py:387: UserWarning: Merge lora module to 4-bit linear may get different generations due to rounding errors.
+  warnings.warn(
+Qwen3-Embedding-8B, QLoRA (4-bit), merged, re-quantized acc 74.63 |    22.4 posts/s (329 s) | one post: median 89.9 ms, p95 141.6 ms | weights 5.07 GB, peak 5.95 GB
+  predictions that merging changed: 1283 of 7370
+model                                  form                   test acc  posts/s   one post, ms   short    long  weights   peak
+                                                                        batched   median / p95    <=64    >256       GB     GB
+RoBERTa-base, fine-tuned               as trained                73.42   1472.1     5.4 /  24.4     5.5     5.1     0.50   0.74
+RoBERTa-base, distilled                as trained                74.59   1427.4     5.3 /  19.5     5.5     5.1     0.53   0.74
+RoBERTa-base, LoRA                     LoRA beside W             73.05   1009.0    12.0 /  14.1    12.9    11.3     0.54   0.79
+RoBERTa-base, LoRA                     merged into W             73.09   1452.2     5.2 /  10.4     5.4     5.0     0.53   0.74
+Qwen3-Embedding-4B, LoRA (bfloat16)    LoRA beside W             79.06     32.7    50.2 /  98.0    46.1    75.0     8.27   9.08
+Qwen3-Embedding-4B, LoRA (bfloat16)    merged into W             79.04     38.3    34.2 /  69.1    26.5    61.4     8.13   8.79
+Qwen3-Embedding-4B, QLoRA (4-bit)      LoRA beside W             78.07     31.1    77.6 / 169.4    55.3    99.1     3.04   3.85
+Qwen3-Embedding-4B, QLoRA (4-bit)      merged, re-quantized      64.38     37.8    54.5 / 100.6    35.9    76.7     2.90   3.55
+Qwen3-Embedding-8B, QLoRA (4-bit)      LoRA beside W             79.54     19.3   108.4 / 170.9    57.7   148.4     5.25   6.32
+Qwen3-Embedding-8B, QLoRA (4-bit)      merged, re-quantized      74.63     22.4    89.9 / 141.6    44.2   127.6     5.07   5.95
+
+RoBERTa-base, fine-tuned, as trained: 1380 posts/s with 32,768-token batches (peak 1.36 GB)
+RoBERTa-base, distilled, as trained: 1370 posts/s with 32,768-token batches (peak 1.36 GB)
+RoBERTa-base, LoRA, LoRA beside W: 906 posts/s with 32,768-token batches (peak 1.52 GB)
+RoBERTa-base, LoRA, merged into W: 1376 posts/s with 32,768-token batches (peak 1.36 GB)
+Tokenizing, not included above: RoBERTa 0.33 ms per post, Qwen 0.35 ms
+saved benchmark_results.json

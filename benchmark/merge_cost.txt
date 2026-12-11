@@ -1,0 +1,3 @@
+LoRA RoBERTa-base (32-bit)                            72 layers merged in  0.20 s | adapter file    13 MB | merged weights 0.50 GB
+LoRA Qwen3-Embedding-4B (bfloat16)                   252 layers merged in  0.26 s | adapter file   132 MB | merged weights 8.04 GB
+QLoRA Qwen3-Embedding-4B, into bfloat16 weights (peft) 252 layers merged in  0.12 s | adapter file   132 MB | merged weights 8.04 GB

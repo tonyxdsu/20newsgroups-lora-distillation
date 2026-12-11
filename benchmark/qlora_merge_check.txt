@@ -1,0 +1,20 @@
+Qwen/Qwen3-Embedding-4B, adapter qwen4b_qlora_lr1e-4_seed423: 252 LoRA layers
+
+matrix      |dW| / |W|  4-bit error  codes that  |survived|    cosine of  bf16 error   cosine,
+                              / |W|        stay      / |dW| survived, dW      / |dW|      bf16
+q_proj          0.0147       0.0929     99.914%        0.54        0.077       0.115     0.993
+k_proj          0.0144       0.0931     99.905%        0.53        0.066       0.116     0.993
+v_proj          0.0098       0.0931     99.998%        0.54        0.027       0.174     0.985
+o_proj          0.0100       0.0924     99.998%        0.55        0.026       0.169     0.986
+gate_proj       0.0164       0.0926     98.851%        0.55        0.109       0.105     0.994
+up_proj         0.0124       0.0925     98.906%        0.55        0.067       0.140     0.990
+down_proj       0.0072       0.0937     99.919%        0.56        0.027       0.234     0.972
+all             0.0121       0.0929     99.642%        0.54        0.057       0.150     0.988
+
+LoRA's update is 1.2% of the weights' size; quantizing the weights to 4 bits moved them by 9.3%. Quantizing W + dW again leaves 99.64% of the weights exactly where they were.
+
+4-bit weights, LoRA left out                                   acc 60.01 |  37.2 posts/s | weights 2.70 GB | 2600 predictions differ from the trained model's
+(replaced 252 matrices by their dequantized 4-bit values)
+16-bit copy of the 4-bit weights, LoRA beside W                acc 78.07 |  29.3 posts/s | weights 8.27 GB | 42 predictions differ from the trained model's
+16-bit copy of the 4-bit weights, LoRA merged                  acc 78.05 |  38.0 posts/s | weights 8.13 GB | 48 predictions differ from the trained model's
+original bfloat16 weights, LoRA merged                         acc 78.55 |  38.0 posts/s | weights 8.13 GB | 484 predictions differ from the trained model's

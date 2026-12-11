@@ -1,0 +1,23 @@
+[
+ {
+  "model": "LoRA RoBERTa-base (32-bit)",
+  "layers": 72,
+  "merge_seconds": 0.2,
+  "adapter_mb": 13,
+  "merged_weights_gb": 0.5
+ },
+ {
+  "model": "LoRA Qwen3-Embedding-4B (bfloat16)",
+  "layers": 252,
+  "merge_seconds": 0.26,
+  "adapter_mb": 132,
+  "merged_weights_gb": 8.04
+ },
+ {
+  "model": "QLoRA Qwen3-Embedding-4B, into bfloat16 weights (peft)",
+  "layers": 252,
+  "merge_seconds": 0.12,
+  "adapter_mb": 132,
+  "merged_weights_gb": 8.04
+ }
+]

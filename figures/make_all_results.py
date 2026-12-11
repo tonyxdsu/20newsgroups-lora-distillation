@@ -7,6 +7,7 @@ Same style as ../frozen/make_frozen_results.py. The numbers are typed in here so
   notebook runs, which are in ../fine-tuning-results.md.
 - Frozen rows: ../frozen/hparam_search/final_test.json and ../frozen/hparam_search_mean/{final_test,lr_search,lr_search_threads}.json.
 - Assignment rows: the assignment notebook (2 classes) and its PLAYGROUND copy (20 classes).
+- QLoRA rows: ../sweeps/compare.py; their frozen rows: ../frozen/hparam_search_mean/probes/size_precision.json.
 - Published rows: Sada et al. 2026 and Moreo et al. 2021. They keep the 162 empty test posts, so reported accuracies
   are converted to our non-empty posts by estimated(), unless per-post predictions were available.
 """
@@ -39,6 +40,7 @@ def estimated(reported, total=7532, empty=162, guess_rate=0.05):
 
 
 # (section title, rows). A row is (label, 20NG: one run or mean of seeds, 20NG: ensemble, baseball vs. hockey).
+# A row with no single value (None) is a blend of other rows' ensembles: only its diamond is drawn.
 # Optional: key=True prints the row in bold, untuned=True draws a hollow dot, approx=True prints "≈".
 # BoW + LR is the better of unigram and unigram + bigram features.
 def row(label, single, ensemble=None, sports=None, **flags):
@@ -96,6 +98,14 @@ SECTIONS = [
         row("Teacher: frozen Qwen + MLP, out of fold", 74.32, 75.03),
         row("Control: label smoothing, no teacher", 73.09, 74.19),
     ]),
+    ("8  Twice the model, in 4 bits (QLoRA)", [
+        row("Frozen 4B + LR, 512 tokens, bfloat16", 78.02),
+        row("Frozen 4B + LR, 512 tokens, 4-bit", 78.03),
+        row("Frozen 8B + LR, 512 tokens, 4-bit", 78.63),
+        row("Qwen3-Embedding-4B, 4-bit", 78.30, 79.10),
+        row("Qwen3-Embedding-8B, 4-bit", 79.42, 80.18, key=True),
+        row("4B (step 6) and 8B ensembles, blended", None, 80.62),
+    ]),
     ("Published, same setup", [
         row("LoRA Qwen3-8B, 4-bit (Sada et al.)", 77.75),                       # rescored from their predictions
         row("Kimi-K2, zero-shot, 494 posts (Sada et al.)", 77.33),              # same
@@ -146,13 +156,15 @@ def dot(a, x, r):
 ax.axvline(BEST_PUBLISHED, color=INK_2, linewidth=0.9, zorder=1)
 for yy, r in rows:
     bold = r.get("key", False)
-    dot(ax, r["single"], r)
+    if r["single"] is not None:
+        dot(ax, r["single"], r)
     if r["ensemble"] is None:
         value(ax, r["single"], "right", r.get("approx", False), bold)
     else:
-        ax.plot([r["single"], r["ensemble"]], [yy, yy], color=COLOR, linewidth=1.3, zorder=2, solid_capstyle="butt")
+        if r["single"] is not None:
+            ax.plot([r["single"], r["ensemble"]], [yy, yy], color=COLOR, linewidth=1.3, zorder=2, solid_capstyle="butt")
+            value(ax, r["single"], "left", bold=bold)
         ax.scatter(r["ensemble"], yy, s=44, marker="D", color=COLOR, edgecolor=SURFACE, linewidth=1.0, zorder=3)
-        value(ax, r["single"], "left", bold=bold)
         value(ax, r["ensemble"], "right", bold=bold)
     if r["sports"] is not None:
         dot(ax2, r["sports"], r)
